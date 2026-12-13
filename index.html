@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>yizhiemily ✨ 生活碎片日记</title>
+  <style>
+    :root {
+      --bg-color: #fff6f9;
+      --card-bg: #ffffff;
+      --primary: #ff7aa2;
+      --primary-hover: #ff5c8d;
+      --secondary: #ffe3ec;
+      --accent-yellow: #fff3b0;
+      --text-main: #4a3b42;
+      --text-muted: #9c8892;
+      --border-soft: #ffd6e4;
+      --shadow: 0 8px 24px rgba(255, 122, 162, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", "Rounded Mplus 1c", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      background-image: radial-gradient(#ffd1e0 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      color: var(--text-main);
+      padding-bottom: 60px;
+    }
+
+    /* 顶部封面与头像区 */
+    .header-banner {
+      max-width: 640px;
+      margin: 0 auto;
+      background: linear-gradient(135deg, #ffb3c6 0%, #ffc8dd 50%, #ffafcc 100%);
+      height: 170px;
+      border-bottom-left-radius: 32px;
+      border-bottom-right-radius: 32px;
+      position: relative;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: flex-end;
+      padding: 16px;
+    }
+
+    .admin-btn {
+      background: rgba(255, 255, 255, 0.85);
+      border: 2px solid #fff;
+      color: var(--primary-hover);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      height: fit-content;
+      transition: 0.2s;
+    }
+
+    .admin-btn:hover {
+      background: #fff;
+      transform: scale(1.05);
+    }
+
+    .profile-section {
+      max-width: 640px;
+      margin: -48px auto 20px;
+      padding: 0 20px;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: #fff;
+      border: 4px solid #fff;
+      box-shadow: 0 6px 16px rgba(255, 122, 162, 0.25);
+      margin: 0 auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 46px;
+    }
+
+    .site-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: 0.5px;
+    }
+
+    .site-bio {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      background: #fff;
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      border: 1.5px dashed var(--border-soft);
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* 发帖框（仅管理员登录后显示） */
+    .composer-card {
+      background: var(--card-bg);
+      border: 2.5px solid var(--border-soft);
+      border-radius: 24px;
+      padding: 18px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+      display: none;
+    }
+
+    .composer-card.active {
+      display: block;
+      animation: popIn 0.3s ease;
+    }
+
+    .composer-header {
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--primary-hover);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    textarea {
+      width: 100%;
+      border: 2px solid var(--secondary);
+      border-radius: 16px;
+      padding: 12px;
+      font-size: 15px;
+      resize: vertical;
+      min-height: 90px;
+      outline: none;
+      color: var(--text-main);
+      background: #fffbfd;
+    }
+
+    textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .composer-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mood-tags span {
+      display: inline-block;
+      background: var(--secondary);
+      padding: 4px 10px;
+      border-radius: 14px;
+      font-size: 13px;
+      cursor: pointer;
+      margin-right: 4px;
+      transition: 0.2s;
+    }
+
+    .mood-tags span:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .post-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 9px 22px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(255, 122, 162, 0.35);
+      transition: 0.2s;
+    }
+
+    .post-btn:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    /* 动态卡片 */
+    .post-card {
+      background: var(--card-bg);
+      border: 2px solid var(--border-soft);
+      border-radius: 24px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      transition: 0.2s;
+    }
+
+    .post-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .post-author {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .author-name {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .post-time {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .delete-post {
+      background: none;
+      border: none;
+      color: #d4b8c4;
+      cursor: pointer;
+      font-size: 13px;
+      display: none;
+    }
+
+    .admin-mode .delete-post {
+      display: inline-block;
+    }
+
+    .post-content {
+      font-size: 15.5px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      margin-bottom: 16px;
+      color: var(--text-main);
+    }
+
+    /* 互动栏：比心与留言数 */
+    .post-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1.5px dashed var(--secondary);
+    }
+
+    .like-btn {
+      background: var(--secondary);
+      border: none;
+      padding: 6px 16px;
+      border-radius: 20px;
+      color: var(--primary-hover);
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+
+    .like-btn:hover {
+      transform: scale(1.06);
+      background: #ffd1e0;
+    }
+
+    .like-btn.liked {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .comment-count {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* 留言区 */
+    .comments-box {
+      margin-top: 14px;
+      background: #fff9fb;
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .comment-item {
+      font-size: 13.5px;
+      padding: 6px 0;
+      border-bottom: 1px solid #ffedf3;
+      line-height: 1.5;
+    }
+
+    .comment-item:last-of-type {
+      border-bottom: none;
+    }
+
+    .comment-user {
+      font-weight: bold;
+      color: var(--primary-hover);
+      margin-right: 6px;
+    }
+
+    .comment-time {
+      font-size: 11px;
+      color: #bfa8b2;
+      margin-left: 6px;
+    }
+
+    .comment-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .comment-form input {
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 7px 11px;
+      font-size: 13px;
+      outline: none;
+      background: #fff;
+    }
+
+    .input-name {
+      width: 95px;
+    }
+
+    .input-msg {
+      flex: 1;
+    }
+
+    .send-comment-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部横幅 -->
+  <div class="header-banner">
+    <button class="admin-btn" id="adminToggleBtn" onclick="toggleAdmin()">🔑 我是 Emily</button>
+  </div>
+
+  <!-- 个人资料区 -->
+  <div class="profile-section">
+    <div class="avatar">🧸</div>
+    <div class="site-title">yizhiemily ✨</div>
+    <div class="site-bio">记录可可爱爱的生活碎片 · 欢迎留言比心 🍓</div>
+  </div>
+
+  <div class="container" id="mainContainer">
+    <!-- 发帖区（登录后显示） -->
+    <div class="composer-card" id="composerCard">
+      <div class="composer-header">
+        <span>✏️ 写下今天的开心瞬间...</span>
+        <span style="font-size: 12px; color: #9c8892;">自动记录当前时间</span>
+      </div>
+      <textarea id="postInput" placeholder="今天发生了什么好玩的事呀？"></textarea>
+      <div class="composer-footer">
+        <div class="mood-tags">
+          <span onclick="addEmoji('🍓')">🍓</span>
+          <span onclick="addEmoji('✨')">✨</span>
+          <span onclick="addEmoji('🧸')">🧸</span>
+          <span onclick="addEmoji('🍰')">🍰</span>
+          <span onclick="addEmoji('😂')">😂</span>
+          <span onclick="addEmoji('💖')">💖</span>
+        </div>
+        <button class="post-btn" onclick="createPost()">发布动态 🚀</button>
+      </div>
+    </div>
+
+    <!-- 动态列表 -->
+    <div id="feedList"></div>
+  </div>
+
+  <script>
+    // ==========================================
+    // ⚙️ 专属设置（你可以随时修改这里）
+    // ==========================================
+    const ADMIN_PASSWORD = "emily2026"; // 你的发帖密码，只有你知道！
+    const STORAGE_KEY = "yizhiemily_posts_v1";
+
+    let isAdmin = false;
+
+    // 默认演示动态（首次打开时显示）
+    const defaultPosts = [
+      {
+        id: 1,
+        content: "欢迎来到 yizhiemily 的专属小天地！🎀\n以后这里就是我的生活记录墙啦，大家路过记得帮我点个小爱心，或者在下面留言跟我聊天呀～ 💬✨",
+        time: "2026-12-13 04:18",
+        likes: 12,
+        likedByMe: false,
+        comments: [
+          { name: "小可爱路人", text: "第一名报到！界面好粉嫩好可爱呀 💖", time: "12-13 04:20" }
+        ]
+      }
+    ];
+
+    // 读取数据（当前先存在本地浏览器，接入 Firebase 后即可全网同步）
+    function getPosts() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultPosts));
+        return defaultPosts;
+      }
+      return JSON.parse(saved);
+    }
+
+    function savePosts(posts) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+    }
+
+    // 格式化当前时间
+    function getNowTime() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${d} ${hh}:${mm}`;
+    }
+
+    // 切换管理员模式
+    function toggleAdmin() {
+      if (isAdmin) {
+        isAdmin = false;
+        document.getElementById("composerCard").classList.remove("active");
+        document.getElementById("mainContainer").classList.remove("admin-mode");
+        document.getElementById("adminToggleBtn").innerText = "🔑 我是 Emily";
+        return;
+      }
+      const pwd = prompt("请输入 Emily 的专属发帖密码：");
+      if (pwd === ADMIN_PASSWORD) {
+        isAdmin = true;
+        document.getElementById("composerCard").classList.add("active");
+        document.getElementById("mainContainer").classList.add("admin-mode");
+        document.getElementById("adminToggleBtn").innerText = "🔓 退出发帖模式";
+      } else if (pwd !== null) {
+        alert("密码不对哦，只有 Emily 才能发动态呢 🙈");
+      }
+    }
+
+    // 快捷插入表情
+    function addEmoji(emoji) {
+      const input = document.getElementById("postInput");
+      input.value += emoji;
+      input.focus();
+    }
+
+    // 发布新动态
+    function createPost() {
+      const input = document.getElementById("postInput");
+      const text = input.value.trim();
+      if (!text) return alert("先写点内容再发布吧～ ✍️");
+
+      const posts = getPosts();
+      const newPost = {
+        id: Date.now(),
+        content: text,
+        time: getNowTime(),
+        likes: 0,
+        likedByMe: false,
+        comments: []
+      };
+      posts.unshift(newPost);
+      savePosts(posts);
+      input.value = "";
+      renderFeed();
+    }
+
+    // 删除动态
+    function deletePost(id) {
+      if (!confirm("确定要删除这条动态吗？")) return;
+      const posts = getPosts().filter(p => p.id !== id);
+      savePosts(posts);
+      renderFeed();
+    }
+
+    // 比心点赞
+    function toggleLike(id) {
+      const posts = getPosts();
+      const post = posts.find(p => p.id === id);
+      if (post) {
+        post.likedByMe = !post.likedByMe;
+        post.likes += post.likedByMe ? 1 : -1;
+        savePosts(posts);
+        renderFeed();
+      }
+    }
+
+    // 发表留言
+    function addComment(event, id) {
+      event.preventDefault();
+      const nameInput = document.getElementById(`name-${id}`);
+      const msgInput = document.getElementById(`msg-${id}`);
+      const name = nameInput.value.trim() || "匿名小可爱";
+      const text = msgInput.value.trim();
+      if (!text) return;
+
+      const posts = getPosts();
+      const post = posts.find(p => p.id === id);
+      if (post) {
+        post.comments.push({
+          name: name,
+          text: text,
+          time: getNowTime().slice(5)
+        });
+        savePosts(posts);
+        renderFeed();
+      }
+    }
+
+    // 渲染所有动态
+    function renderFeed() {
+      const feedList = document.getElementById("feedList");
+      const posts = getPosts();
+
+      feedList.innerHTML = posts.map(post => `
+        <div class="post-card">
+          <div class="post-top">
+            <div class="post-author">
+              <div class="mini-avatar">🧸</div>
+              <div>
+                <div class="author-name">yizhiemily</div>
+                <div class="post-time">🕒 ${post.time}</div>
+              </div>
+            </div>
+            <button class="delete-post" onclick="deletePost(${post.id})">删除</button>
+          </div>
+
+          <div class="post-content">${escapeHtml(post.content)}</div>
+
+          <div class="post-actions">
+            <button class="like-btn ${post.likedByMe ? 'liked' : ''}" onclick="toggleLike(${post.id})">
+              ${post.likedByMe ? '💖' : '🤍'} 比心 (${post.likes})
+            </button>
+            <span class="comment-count">💬 ${post.comments.length} 条留言</span>
+          </div>
+
+          <div class="comments-box">
+            ${post.comments.map(c => `
+              <div class="comment-item">
+                <span class="comment-user">${escapeHtml(c.name)}:</span>
+                <span>${escapeHtml(c.text)}</span>
+                <span class="comment-time">${c.time}</span>
+              </div>
+            `).join("")}
+
+            <form class="comment-form" onsubmit="addComment(event, ${post.id})">
+              <input class="input-name" id="name-${post.id}" type="text" placeholder="你的昵称" maxlength="12" />
+              <input class="input-msg" id="msg-${post.id}" type="text" placeholder="写句甜甜的留言吧..." required maxlength="120" />
+              <button class="send-comment-btn" type="submit">发送</button>
+            </form>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // 页面加载时渲染
+    renderFeed();
+  </script>
+</body>
+</html>
