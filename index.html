@@ -39,6 +39,174 @@
       padding: 16px 20px 0;
       display: flex;
       justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    /* 通知铃铛按钮 */
+    .notif-wrapper {
+      position: relative;
+      display: none;
+    }
+
+    .admin-body .notif-wrapper {
+      display: inline-block;
+    }
+
+    .notif-btn {
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid var(--border-soft);
+      color: var(--primary-hover);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(255, 122, 162, 0.12);
+      transition: 0.2s;
+      position: relative;
+    }
+
+    .notif-btn:hover {
+      background: #fff;
+      transform: scale(1.05);
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background: #ff4757;
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      min-width: 18px;
+      height: 18px;
+      line-height: 18px;
+      text-align: center;
+      border-radius: 10px;
+      padding: 0 4px;
+      display: none;
+      box-shadow: 0 2px 6px rgba(255, 71, 87, 0.4);
+    }
+
+    .notif-badge.show {
+      display: inline-block;
+    }
+
+    .notif-panel {
+      position: absolute;
+      top: 42px;
+      right: 0;
+      width: 290px;
+      max-width: 85vw;
+      background: #fff;
+      border: 2px solid var(--border-soft);
+      border-radius: 18px;
+      box-shadow: 0 12px 32px rgba(255, 122, 162, 0.25);
+      z-index: 500;
+      display: none;
+      overflow: hidden;
+    }
+
+    .notif-panel.active {
+      display: block;
+      animation: popIn 0.2s ease;
+    }
+
+    .notif-panel-header {
+      background: #fff6f9;
+      padding: 10px 14px;
+      border-bottom: 1.5px solid var(--secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--primary-hover);
+    }
+
+    .notif-actions-bar {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px;
+      background: #fffbfd;
+      border-bottom: 1px solid #ffedf3;
+    }
+
+    .notif-mini-btn {
+      flex: 1;
+      border: 1.5px solid var(--border-soft);
+      background: #fff;
+      color: var(--primary-hover);
+      font-size: 11px;
+      font-weight: bold;
+      padding: 4px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .notif-mini-btn:hover {
+      background: var(--secondary);
+    }
+
+    .notif-list {
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 6px 12px;
+    }
+
+    .notif-item {
+      font-size: 12.5px;
+      padding: 8px 0;
+      border-bottom: 1px dashed #ffedf3;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .notif-item:last-child {
+      border-bottom: none;
+    }
+
+    .notif-time {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .notif-empty {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      padding: 20px 0;
+    }
+
+    /* 实时飘出的提示气泡 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 24px;
+      font-size: 13.5px;
+      font-weight: bold;
+      box-shadow: 0 8px 24px rgba(255, 122, 162, 0.4);
+      z-index: 2000;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
     .admin-btn {
@@ -69,9 +237,8 @@
       z-index: 2;
     }
 
-    /* 顶部大头像放大到 500px，同时兼容手机屏幕不变形 */
     .avatar {
-      width: 500px;
+      width: 200px;
       max-width: 90vw;
       aspect-ratio: 1 / 1;
       border-radius: 50%;
@@ -139,6 +306,27 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .change-avatar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--secondary);
+      color: var(--primary-hover);
+      border: 1.5px solid var(--border-soft);
+      padding: 4px 12px;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .change-avatar-btn:hover {
+      background: #ffd1e0;
     }
 
     textarea {
@@ -564,11 +752,31 @@
 <body>
 
   <div class="header-bar">
+    <!-- 仅管理员登录后显示的通知铃铛 -->
+    <div class="notif-wrapper">
+      <button class="notif-btn" id="notifToggleBtn" title="互动通知">
+        🔔 <span id="notifBadge" class="notif-badge">0</span>
+      </button>
+      <div class="notif-panel" id="notifPanel">
+        <div class="notif-panel-header">
+          <span>💖 新互动通知</span>
+          <span id="notifStatusText" style="font-size:11px;color:#9c8892;"></span>
+        </div>
+        <div class="notif-actions-bar">
+          <button class="notif-mini-btn" id="enableBrowserNotifBtn">开启弹窗提醒</button>
+          <button class="notif-mini-btn" id="clearNotifBtn">全部已读</button>
+        </div>
+        <div class="notif-list" id="notifList">
+          <div class="notif-empty">暂时还没有新通知哦～</div>
+        </div>
+      </div>
+    </div>
+
     <button class="admin-btn" id="adminToggleBtn">🔑 我是 Emily</button>
   </div>
 
   <div class="profile-section">
-    <div class="avatar"><img src="https://res.cloudinary.com/xnod9aib/image/upload/v1797707353/IMG_20261115_165344.jpg" alt="yizhiemily" /></div>
+    <div class="avatar"><img id="mainAvatarImg" src="https://res.cloudinary.com/xnod9aib/image/upload/v1797707353/IMG_20261115_165344.jpg" alt="yizhiemily" /></div>
     <div class="site-title">yizhiemily ✨</div>
     <div class="site-bio">记录可可爱爱的生活碎片 · 欢迎留言比心 🍓</div>
   </div>
@@ -577,7 +785,8 @@
     <div class="composer-card" id="composerCard">
       <div class="composer-header">
         <span>✏️ 写下今天的开心瞬间...</span>
-        <span style="font-size: 12px; color: #9c8892;">已安全登录</span>
+        <label class="change-avatar-btn" for="avatarUploadInput" id="changeAvatarLabel">🖼️ 更换头像</label>
+        <input class="photo-input" id="avatarUploadInput" type="file" accept="image/*" />
       </div>
       <textarea id="postInput" placeholder="今天发生了什么好玩的事呀？"></textarea>
 
@@ -602,6 +811,9 @@
     </div>
   </div>
 
+  <!-- 实时互动气泡提示 -->
+  <div class="toast" id="toastTip"></div>
+
   <!-- Firebase 管理员登录弹窗 -->
   <div class="login-modal" id="loginModal">
     <div class="login-card">
@@ -624,7 +836,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, addDoc, deleteDoc, doc,
+      getFirestore, collection, addDoc, deleteDoc, doc, setDoc,
       updateDoc, query, orderBy, arrayUnion, increment, onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import {
@@ -642,17 +854,28 @@
 
     const CLOUDINARY_CLOUD_NAME = "xnod9aib";
     const CLOUDINARY_UPLOAD_PRESET = "yizhiemily_upload";
-    const PROFILE_AVATAR_URL = "https://res.cloudinary.com/xnod9aib/image/upload/v1797707353/IMG_20261115_165344.jpg";
+    let currentAvatarUrl = "https://res.cloudinary.com/xnod9aib/image/upload/v1797707353/IMG_20261115_165344.jpg";
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const auth = getAuth(app);
     const postsCol = collection(db, "posts");
+    const profileDocRef = doc(db, "settings", "profile");
 
     let currentUser = null;
     let selectedFile = null;
     let selectedMediaType = "";
     let likedIds = JSON.parse(localStorage.getItem("yizhiemily_liked_ids") || "[]");
+
+    // 通知状态记录
+    let isFirstSnapshot = true;
+    const postStatsMap = new Map();
+    let notifications = JSON.parse(localStorage.getItem("yizhiemily_notifs") || "[]");
+    let unreadCount = Number(localStorage.getItem("yizhiemily_unread_notifs") || "0");
+
+    const mainAvatarImg = document.getElementById("mainAvatarImg");
+    const avatarUploadInput = document.getElementById("avatarUploadInput");
+    const changeAvatarLabel = document.getElementById("changeAvatarLabel");
 
     const adminToggleBtn = document.getElementById("adminToggleBtn");
     const composerCard = document.getElementById("composerCard");
@@ -661,6 +884,15 @@
     const loginForm = document.getElementById("loginForm");
     const loginCancelBtn = document.getElementById("loginCancelBtn");
     const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+
+    const notifToggleBtn = document.getElementById("notifToggleBtn");
+    const notifPanel = document.getElementById("notifPanel");
+    const notifBadge = document.getElementById("notifBadge");
+    const notifList = document.getElementById("notifList");
+    const enableBrowserNotifBtn = document.getElementById("enableBrowserNotifBtn");
+    const clearNotifBtn = document.getElementById("clearNotifBtn");
+    const notifStatusText = document.getElementById("notifStatusText");
+    const toastTip = document.getElementById("toastTip");
 
     const photoInput = document.getElementById("photoInput");
     const photoPreview = document.getElementById("photoPreview");
@@ -676,7 +908,7 @@
       const d = String(now.getDate()).padStart(2, '0');
       const hh = String(now.getHours()).padStart(2, '0');
       const mm = String(now.getMinutes()).padStart(2, '0');
-      return `${y}-${m}-${d} ${hh}:${mm}`;
+      return `\${y}-${m}-${d} ${hh}:${mm}`;
     }
 
     function escapeHtml(str) {
@@ -684,6 +916,112 @@
         '&': '&', '<': '<', '>': '>', '"': '"', "'": '''
       }[m]));
     }
+
+    function showToast(msg) {
+      toastTip.innerText = msg;
+      toastTip.classList.add("show");
+      clearTimeout(toastTip._timer);
+      toastTip._timer = setTimeout(() => {
+        toastTip.classList.remove("show");
+      }, 3600);
+    }
+
+    function renderNotifications() {
+      if (unreadCount > 0) {
+        notifBadge.innerText = unreadCount > 99 ? "99+" : unreadCount;
+        notifBadge.classList.add("show");
+      } else {
+        notifBadge.classList.remove("show");
+      }
+
+      if (notifications.length === 0) {
+        notifList.innerHTML = `<div class="notif-empty">暂时还没有新通知哦～</div>`;
+      } else {
+        notifList.innerHTML = notifications.map(n => `
+          <div class="notif-item">
+            <span>\${escapeHtml(n.text)}</span>
+            <span class="notif-time">\${escapeHtml(n.time)}</span>
+          </div>
+        `).join("");
+      }
+
+      if ("Notification" in window) {
+        if (Notification.permission === "granted") {
+          notifStatusText.innerText = "弹窗已开启";
+          enableBrowserNotifBtn.innerText = "弹窗已开启 ✅";
+        } else if (Notification.permission === "denied") {
+          notifStatusText.innerText = "弹窗被拦截";
+        } else {
+          notifStatusText.innerText = "";
+        }
+      }
+    }
+
+    function pushNotification(text) {
+      const item = { text, time: getNowTime().slice(5) };
+      notifications.unshift(item);
+      if (notifications.length > 30) notifications.pop();
+      unreadCount += 1;
+
+      localStorage.setItem("yizhiemily_notifs", JSON.stringify(notifications));
+      localStorage.setItem("yizhiemily_unread_notifs", String(unreadCount));
+      renderNotifications();
+
+      if (currentUser) {
+        showToast(text);
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("yizhiemily 新互动", {
+            body: text,
+            icon: currentAvatarUrl
+          });
+        }
+      }
+    }
+
+    notifToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      notifPanel.classList.toggle("active");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".notif-wrapper")) {
+        notifPanel.classList.remove("active");
+      }
+    });
+
+    enableBrowserNotifBtn.addEventListener("click", async () => {
+      if (!("Notification" in window)) {
+        return alert("当前浏览器不支持弹窗通知哦～");
+      }
+      const perm = await Notification.requestPermission();
+      renderNotifications();
+      if (perm === "granted") {
+        showToast("已开启浏览器弹窗提醒 ✨");
+      }
+    });
+
+    clearNotifBtn.addEventListener("click", () => {
+      unreadCount = 0;
+      localStorage.setItem("yizhiemily_unread_notifs", "0");
+      renderNotifications();
+    });
+
+    renderNotifications();
+
+    function applyAvatarUrl(url) {
+      if (!url) return;
+      currentAvatarUrl = url;
+      mainAvatarImg.src = url;
+      document.querySelectorAll(".mini-avatar img").forEach(img => {
+        img.src = url;
+      });
+    }
+
+    onSnapshot(profileDocRef, (snap) => {
+      if (snap.exists() && snap.data().avatarUrl) {
+        applyAvatarUrl(snap.data().avatarUrl);
+      }
+    });
 
     function resetMediaPreview() {
       selectedFile = null;
@@ -703,12 +1041,15 @@
     onAuthStateChanged(auth, (user) => {
       currentUser = user;
       if (user) {
+        document.body.classList.add("admin-body");
         composerCard.classList.add("active");
         mainContainer.classList.add("admin-mode");
         adminToggleBtn.innerText = "🔓 退出登录";
       } else {
+        document.body.classList.remove("admin-body");
         composerCard.classList.remove("active");
         mainContainer.classList.remove("admin-mode");
+        notifPanel.classList.remove("active");
         adminToggleBtn.innerText = "🔑 我是 Emily";
       }
     });
@@ -745,6 +1086,23 @@
       }
     });
 
+    avatarUploadInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      changeAvatarLabel.innerText = "上传头像中...";
+      try {
+        const uploaded = await uploadToCloudinary(file);
+        await setDoc(profileDocRef, { avatarUrl: uploaded.url }, { merge: true });
+        applyAvatarUrl(uploaded.url);
+        alert("头像更换成功！✨");
+      } catch (err) {
+        alert("更换头像失败：" + err.message);
+      } finally {
+        changeAvatarLabel.innerText = "🖼️ 更换头像";
+        avatarUploadInput.value = "";
+      }
+    });
+
     photoInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -776,74 +1134,20 @@
     });
 
     async function uploadToCloudinary(file) {
-      const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-
-      const res = await fetch(url, { method: "POST", body: formData });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error?.message || "上传失败");
-      }
-      const data = await res.json();
-      return {
-        url: data.secure_url,
-        mediaType: data.resource_type === "video" ? "video" : "image"
-      };
-    }
-
-    document.getElementById("moodTags").addEventListener("click", (e) => {
-      if (e.target.tagName === "SPAN") {
-        const input = document.getElementById("postInput");
-        input.value += e.target.innerText;
-        input.focus();
-      }
-    });
-
-    document.getElementById("publishBtn").addEventListener("click", async () => {
-      const input = document.getElementById("postInput");
-      const text = input.value.trim();
-      if (!text && !selectedFile) return alert("先写点内容或选张照片/视频再发布吧～ ✍️");
-
-      const btn = document.getElementById("publishBtn");
-      btn.disabled = true;
-      btn.innerText = selectedFile
-        ? (selectedMediaType === "video" ? "上传视频中..." : "上传照片中...")
-        : "发布中...";
-
-      try {
-        let imageUrl = "";
-        let mediaType = "";
-        if (selectedFile) {
-          const uploaded = await uploadToCloudinary(selectedFile);
-          imageUrl = uploaded.url;
-          mediaType = uploaded.mediaType;
-          btn.innerText = "保存动态中...";
+      const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`; const formData = new FormData(); formData.append("file", file); formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);  const res = await fetch(url, { method: "POST", body: formData }); if (!res.ok) { const errData = await res.json().catch(() => ({})); throw new Error(errData.error?.message \vert{}\vert{} "上传失败"); } const data = await res.json(); return { url: data.secure_url, mediaType: data.resource_type === "video" ? "video" : "image" }; }  document.getElementById("moodTags").addEventListener("click", (e) => { if (e.target.tagName === "SPAN") { const input = document.getElementById("postInput"); input.value += e.target.innerText; input.focus(); } });  document.getElementById("publishBtn").addEventListener("click", async () => { const input = document.getElementById("postInput"); const text = input.value.trim(); if (!text && !selectedFile) return alert("先写点内容或选张照片/视频再发布吧～ ✍️");  const btn = document.getElementById("publishBtn"); btn.disabled = true; btn.innerText = selectedFile ? (selectedMediaType === "video" ? "上传视频中..." : "上传照片中...") : "发布中...";  try { let imageUrl = ""; let mediaType = ""; if (selectedFile) { const uploaded = await uploadToCloudinary(selectedFile); imageUrl = uploaded.url; mediaType = uploaded.mediaType; btn.innerText = "保存动态中..."; }  await addDoc(postsCol, { content: text, imageUrl: imageUrl, mediaType: mediaType, time: getNowTime(), createdAt: Date.now(), likes: 0, comments: [] });  input.value = ""; resetMediaPreview(); } catch (err) { alert("发布失败：" + err.message); } finally { btn.disabled = false; btn.innerText = "发布动态 🚀"; } });  const q = query(postsCol, orderBy("createdAt", "desc")); onSnapshot(q, (snapshot) => { // 检测新的点赞与留言，触发通知 snapshot.docChanges().forEach(change => { const id = change.doc.id; const post = change.doc.data(); const likes = post.likes \vert{}\vert{} 0; const comments = Array.isArray(post.comments) ? post.comments : []; const snippet = post.content ? post.content.slice(0, 12) + (post.content.length > 12 ? "…" : "") : "动态";  if (!isFirstSnapshot && change.type === "modified") { const prev = postStatsMap.get(id); if (prev) { if (likes > prev.likes) { pushNotification(`💖 有人给「${snippet}」比心了`);
+            }
+            if (comments.length > prev.commentsLen) {
+              const latest = comments[comments.length - 1];
+              const who = latest.name || "匿名小可爱";
+              const msg = latest.text || "";
+              pushNotification(`💬 ${who} 留言：${msg}`);
+            }
+          }
         }
+        postStatsMap.set(id, { likes, commentsLen: comments.length });
+      });
+      isFirstSnapshot = false;
 
-        await addDoc(postsCol, {
-          content: text,
-          imageUrl: imageUrl,
-          mediaType: mediaType,
-          time: getNowTime(),
-          createdAt: Date.now(),
-          likes: 0,
-          comments: []
-        });
-
-        input.value = "";
-        resetMediaPreview();
-      } catch (err) {
-        alert("发布失败：" + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.innerText = "发布动态 🚀";
-      }
-    });
-
-    const q = query(postsCol, orderBy("createdAt", "desc"));
-    onSnapshot(q, (snapshot) => {
       const feedList = document.getElementById("feedList");
       if (snapshot.empty) {
         feedList.innerHTML = `<div class="loading-tip">还没有动态哦～ 点击右上角「🔑 我是 Emily」发布第一条吧！✨</div>`;
@@ -861,17 +1165,17 @@
           <div class="post-card">
             <div class="post-top">
               <div class="post-author">
-                <div class="mini-avatar"><img src="${PROFILE_AVATAR_URL}" alt="yizhiemily" /></div>
+                <div class="mini-avatar"><img src="\${escapeHtml(currentAvatarUrl)}" alt="yizhiemily" /></div>
                 <div>
                   <div class="author-name">yizhiemily</div>
-                  <div class="post-time">🕒 ${escapeHtml(post.time || "")}</div>
+                  <div class="post-time">🕒 \${escapeHtml(post.time || "")}</div>
                 </div>
               </div>
-              <button class="delete-post" data-delete="${id}">删除</button>
+              <button class="delete-post" data-delete="\${id}">删除</button>
             </div>
 
-            ${post.content ? `<div class="post-content">${escapeHtml(post.content)}</div>` : ""}
-            ${post.imageUrl
+            \${post.content ? `<div class="post-content">${escapeHtml(post.content)}</div>` : ""}
+            \${post.imageUrl
               ? (isVideo
                   ? `<video class="post-video" src="${escapeHtml(post.imageUrl)}" controls playsinline preload="metadata"></video>`
                   : `<img class="post-image" src="${escapeHtml(post.imageUrl)}" data-zoom="${escapeHtml(post.imageUrl)}" alt="生活照" loading="lazy" />`)
@@ -881,11 +1185,11 @@
               <button class="like-btn ${isLiked ? 'liked' : ''}" data-like="${id}">
                 ${isLiked ? '💖' : '🤍'} 比心 (${post.likes || 0})
               </button>
-              <span class="comment-count">💬 ${comments.length} 条留言</span>
+              <span class="comment-count">💬 \${comments.length} 条留言</span>
             </div>
 
             <div class="comments-box">
-              ${comments.map(c => `
+              \${comments.map(c => `
                 <div class="comment-item">
                   <span class="comment-user">${escapeHtml(c.name || "匿名小可爱")}:</span>
                   <span>${escapeHtml(c.text || "")}</span>
@@ -893,88 +1197,6 @@
                 </div>
               `).join("")}
 
-              <form class="comment-form" data-comment-form="${id}">
+              <form class="comment-form" data-comment-form="\${id}">
                 <input class="input-name" name="username" type="text" placeholder="你的昵称" maxlength="12" />
-                <input class="input-msg" name="msg" type="text" placeholder="写句甜甜的留言吧..." required maxlength="120" />
-                <button class="send-comment-btn" type="submit">发送</button>
-              </form>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }, (err) => {
-      document.getElementById("feedList").innerHTML =
-        `<div class="loading-tip">连接云端数据库失败：请检查 Firestore 设置。<br>${err.message}</div>`;
-    });
-
-    document.getElementById("feedList").addEventListener("click", async (e) => {
-      const zoomImg = e.target.closest("[data-zoom]");
-      if (zoomImg) {
-        lightboxImg.src = zoomImg.getAttribute("data-zoom");
-        lightbox.classList.add("active");
-        return;
-      }
-
-      const likeBtn = e.target.closest("[data-like]");
-      if (likeBtn) {
-        const id = likeBtn.getAttribute("data-like");
-        const alreadyLiked = likedIds.includes(id);
-        const postRef = doc(db, "posts", id);
-        try {
-          if (alreadyLiked) {
-            likedIds = likedIds.filter(x => x !== id);
-            await updateDoc(postRef, { likes: increment(-1) });
-          } else {
-            likedIds.push(id);
-            await updateDoc(postRef, { likes: increment(1) });
-          }
-          localStorage.setItem("yizhiemily_liked_ids", JSON.stringify(likedIds));
-        } catch (err) {
-          alert("操作失败：" + err.message);
-        }
-        return;
-      }
-
-      const delBtn = e.target.closest("[data-delete]");
-      if (delBtn) {
-        const id = delBtn.getAttribute("data-delete");
-        if (confirm("确定要删除这条动态吗？")) {
-          try {
-            await deleteDoc(doc(db, "posts", id));
-          } catch (err) {
-            alert("删除失败：" + err.message);
-          }
-        }
-      }
-    });
-
-    document.getElementById("feedList").addEventListener("submit", async (e) => {
-      const form = e.target.closest("[data-comment-form]");
-      if (!form) return;
-      e.preventDefault();
-      const id = form.getAttribute("data-comment-form");
-      const name = form.username.value.trim() || "匿名小可爱";
-      const text = form.msg.value.trim();
-      if (!text) return;
-
-      const submitBtn = form.querySelector("button");
-      submitBtn.disabled = true;
-
-      try {
-        await updateDoc(doc(db, "posts", id), {
-          comments: arrayUnion({
-            name: name,
-            text: text,
-            time: getNowTime().slice(5)
-          })
-        });
-        form.reset();
-      } catch (err) {
-        alert("留言发送失败：" + err.message);
-      } finally {
-        submitBtn.disabled = false;
-      }
-    });
-  </script>
-</body>
-</html>
+                <input class="input-msg" name="
