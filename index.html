@@ -154,6 +154,59 @@
       border-color: var(--primary);
     }
 
+    /* 照片上传与预览 */
+    .photo-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .photo-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-yellow);
+      color: #6b5324;
+      padding: 6px 14px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      border: 1.5px dashed #f0c954;
+      transition: 0.2s;
+    }
+
+    .photo-label:hover {
+      background: #ffeb8a;
+    }
+
+    .photo-input {
+      display: none;
+    }
+
+    .clear-photo-btn {
+      background: #ffe3ec;
+      color: var(--primary-hover);
+      border: none;
+      padding: 5px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .photo-preview {
+      margin-top: 10px;
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 16px;
+      border: 2px solid var(--border-soft);
+      display: none;
+      object-fit: cover;
+    }
+
     .composer-footer {
       display: flex;
       justify-content: space-between;
@@ -195,6 +248,11 @@
     .post-btn:hover {
       background: var(--primary-hover);
       transform: translateY(-1px);
+    }
+
+    .post-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
 
     .loading-tip {
@@ -266,8 +324,19 @@
       font-size: 15.5px;
       line-height: 1.65;
       white-space: pre-wrap;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       color: var(--text-main);
+    }
+
+    .post-image {
+      width: 100%;
+      max-height: 420px;
+      object-fit: cover;
+      border-radius: 18px;
+      margin-bottom: 14px;
+      border: 2px solid #ffedf3;
+      cursor: zoom-in;
+      display: block;
     }
 
     .post-actions {
@@ -372,6 +441,30 @@
       cursor: pointer;
     }
 
+    /* 点击图片放大预览弹窗 */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.active {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 95%;
+      max-height: 90vh;
+      border-radius: 16px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    }
+
     @keyframes popIn {
       from { opacity: 0; transform: translateY(-8px); }
       to { opacity: 1; transform: translateY(0); }
@@ -397,6 +490,14 @@
         <span style="font-size: 12px; color: #9c8892;">自动记录当前时间</span>
       </div>
       <textarea id="postInput" placeholder="今天发生了什么好玩的事呀？"></textarea>
+
+      <div class="photo-upload-row">
+        <label class="photo-label" for="photoInput">📷 选择生活照</label>
+        <input class="photo-input" id="photoInput" type="file" accept="image/*" />
+        <button class="clear-photo-btn" id="clearPhotoBtn" type="button">✕ 移除照片</button>
+      </div>
+      <img id="photoPreview" class="photo-preview" alt="照片预览" />
+
       <div class="composer-footer">
         <div class="mood-tags" id="moodTags">
           <span>🍓</span><span>✨</span><span>🧸</span><span>🍰</span><span>😂</span><span>💖</span>
@@ -410,15 +511,20 @@
     </div>
   </div>
 
+  <!-- 图片放大层 -->
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" src="" alt="放大预览" />
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, addDoc, getDocs, deleteDoc, doc,
+      getFirestore, collection, addDoc, deleteDoc, doc,
       updateDoc, query, orderBy, arrayUnion, increment, onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // ==========================================
-    // ⚙️ 你的专属 Firebase 配置
+    // ⚙️ 你的专属 Firebase 与 Cloudinary 配置
     // ==========================================
     const firebaseConfig = {
       apiKey: "AIzaSyADx0ugB9uorEKlhXmLoa-QBU3Fq_T_2YQ",
@@ -429,6 +535,9 @@
       appId: "1:950150502364:web:00599f8165d592bf9c6119"
     };
 
+    const CLOUDINARY_CLOUD_NAME = "xnod9aib";
+    const CLOUDINARY_UPLOAD_PRESET = "yizhiemily_upload";
+
     const ADMIN_PASSWORD = "emily2026"; // 你的发帖密码，只有你知道！
 
     const app = initializeApp(firebaseConfig);
@@ -436,7 +545,14 @@
     const postsCol = collection(db, "posts");
 
     let isAdmin = false;
+    let selectedFile = null;
     let likedIds = JSON.parse(localStorage.getItem("yizhiemily_liked_ids") || "[]");
+
+    const photoInput = document.getElementById("photoInput");
+    const photoPreview = document.getElementById("photoPreview");
+    const clearPhotoBtn = document.getElementById("clearPhotoBtn");
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
 
     function getNowTime() {
       const now = new Date();
@@ -450,8 +566,53 @@
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        '&': '&', '<': '<', '>': '>', '"': '"', "'": '''
       }[m]));
+    }
+
+    // 选择照片预览
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        photoPreview.src = ev.target.result;
+        photoPreview.style.display = "block";
+        clearPhotoBtn.style.display = "inline-block";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // 移除已选照片
+    clearPhotoBtn.addEventListener("click", () => {
+      selectedFile = null;
+      photoInput.value = "";
+      photoPreview.src = "";
+      photoPreview.style.display = "none";
+      clearPhotoBtn.style.display = "none";
+    });
+
+    // 关闭放大预览
+    lightbox.addEventListener("click", () => {
+      lightbox.classList.remove("active");
+      lightboxImg.src = "";
+    });
+
+    // 上传图片到 Cloudinary
+    async function uploadToCloudinary(file) {
+      const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+      const res = await fetch(url, { method: "POST", body: formData });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error?.message || "图片上传失败");
+      }
+      const data = await res.json();
+      return data.secure_url;
     }
 
     // 切换管理员模式
@@ -483,27 +644,40 @@
       }
     });
 
-    // 发布动态到云端
+    // 发布动态（支持文字 + 照片）
     document.getElementById("publishBtn").addEventListener("click", async () => {
       const input = document.getElementById("postInput");
       const text = input.value.trim();
-      if (!text) return alert("先写点内容再发布吧～ ✍️");
+      if (!text && !selectedFile) return alert("先写点内容或选张照片再发布吧～ ✍️");
 
       const btn = document.getElementById("publishBtn");
       btn.disabled = true;
-      btn.innerText = "发布中...";
+      btn.innerText = selectedFile ? "上传照片中..." : "发布中...";
 
       try {
+        let imageUrl = "";
+        if (selectedFile) {
+          imageUrl = await uploadToCloudinary(selectedFile);
+          btn.innerText = "保存动态中...";
+        }
+
         await addDoc(postsCol, {
           content: text,
+          imageUrl: imageUrl,
           time: getNowTime(),
           createdAt: Date.now(),
           likes: 0,
           comments: []
         });
+
         input.value = "";
+        selectedFile = null;
+        photoInput.value = "";
+        photoPreview.src = "";
+        photoPreview.style.display = "none";
+        clearPhotoBtn.style.display = "none";
       } catch (err) {
-        alert("发布失败，请确认 Firebase Firestore 已创建并选了测试模式（Test mode）。错误：" + err.message);
+        alert("发布失败：" + err.message);
       } finally {
         btn.disabled = false;
         btn.innerText = "发布动态 🚀";
@@ -538,7 +712,8 @@
               <button class="delete-post" data-delete="${id}">删除</button>
             </div>
 
-            <div class="post-content">${escapeHtml(post.content || "")}</div>
+            ${post.content ? `<div class="post-content">${escapeHtml(post.content)}</div>` : ""}
+            ${post.imageUrl ? `<img class="post-image" src="${escapeHtml(post.imageUrl)}" data-zoom="${escapeHtml(post.imageUrl)}" alt="生活照" loading="lazy" />` : ""}
 
             <div class="post-actions">
               <button class="like-btn ${isLiked ? 'liked' : ''}" data-like="${id}">
@@ -567,11 +742,18 @@
       }).join("");
     }, (err) => {
       document.getElementById("feedList").innerHTML =
-        `<div class="loading-tip">连接云端数据库失败：请检查 Firestore 是否已点击 Create database（Test mode）。<br>${err.message}</div>`;
+        `<div class="loading-tip">连接云端数据库失败：请检查 Firestore 设置。<br>${err.message}</div>`;
     });
 
-    // 统一处理点赞、删除与留言事件
+    // 统一处理放大、点赞、删除事件
     document.getElementById("feedList").addEventListener("click", async (e) => {
+      const zoomImg = e.target.closest("[data-zoom]");
+      if (zoomImg) {
+        lightboxImg.src = zoomImg.getAttribute("data-zoom");
+        lightbox.classList.add("active");
+        return;
+      }
+
       const likeBtn = e.target.closest("[data-like]");
       if (likeBtn) {
         const id = likeBtn.getAttribute("data-like");
@@ -635,7 +817,18 @@
   </script>
 </body>
 </html>
- 
+    
+     
+
+    
+   
+     
+     
+     
+    
+      
       
     
-        
+       
+     
+      
