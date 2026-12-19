@@ -908,7 +908,7 @@
       const d = String(now.getDate()).padStart(2, '0');
       const hh = String(now.getHours()).padStart(2, '0');
       const mm = String(now.getMinutes()).padStart(2, '0');
-      return `\${y}-${m}-${d} ${hh}:${mm}`;
+      return `${y}-${m}-${d} ${hh}:${mm}`;
     }
 
     function escapeHtml(str) {
@@ -939,8 +939,8 @@
       } else {
         notifList.innerHTML = notifications.map(n => `
           <div class="notif-item">
-            <span>\${escapeHtml(n.text)}</span>
-            <span class="notif-time">\${escapeHtml(n.time)}</span>
+            <span>${escapeHtml(n.text)}</span>
+            <span class="notif-time">${escapeHtml(n.time)}</span>
           </div>
         `).join("");
       }
@@ -1134,7 +1134,87 @@
     });
 
     async function uploadToCloudinary(file) {
-      const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`; const formData = new FormData(); formData.append("file", file); formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);  const res = await fetch(url, { method: "POST", body: formData }); if (!res.ok) { const errData = await res.json().catch(() => ({})); throw new Error(errData.error?.message \vert{}\vert{} "上传失败"); } const data = await res.json(); return { url: data.secure_url, mediaType: data.resource_type === "video" ? "video" : "image" }; }  document.getElementById("moodTags").addEventListener("click", (e) => { if (e.target.tagName === "SPAN") { const input = document.getElementById("postInput"); input.value += e.target.innerText; input.focus(); } });  document.getElementById("publishBtn").addEventListener("click", async () => { const input = document.getElementById("postInput"); const text = input.value.trim(); if (!text && !selectedFile) return alert("先写点内容或选张照片/视频再发布吧～ ✍️");  const btn = document.getElementById("publishBtn"); btn.disabled = true; btn.innerText = selectedFile ? (selectedMediaType === "video" ? "上传视频中..." : "上传照片中...") : "发布中...";  try { let imageUrl = ""; let mediaType = ""; if (selectedFile) { const uploaded = await uploadToCloudinary(selectedFile); imageUrl = uploaded.url; mediaType = uploaded.mediaType; btn.innerText = "保存动态中..."; }  await addDoc(postsCol, { content: text, imageUrl: imageUrl, mediaType: mediaType, time: getNowTime(), createdAt: Date.now(), likes: 0, comments: [] });  input.value = ""; resetMediaPreview(); } catch (err) { alert("发布失败：" + err.message); } finally { btn.disabled = false; btn.innerText = "发布动态 🚀"; } });  const q = query(postsCol, orderBy("createdAt", "desc")); onSnapshot(q, (snapshot) => { // 检测新的点赞与留言，触发通知 snapshot.docChanges().forEach(change => { const id = change.doc.id; const post = change.doc.data(); const likes = post.likes \vert{}\vert{} 0; const comments = Array.isArray(post.comments) ? post.comments : []; const snippet = post.content ? post.content.slice(0, 12) + (post.content.length > 12 ? "…" : "") : "动态";  if (!isFirstSnapshot && change.type === "modified") { const prev = postStatsMap.get(id); if (prev) { if (likes > prev.likes) { pushNotification(`💖 有人给「${snippet}」比心了`);
+      const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+      const res = await fetch(url, { method: "POST", body: formData });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error?.message || "上传失败");
+      }
+      const data = await res.json();
+      return {
+        url: data.secure_url,
+        mediaType: data.resource_type === "video" ? "video" : "image"
+      };
+    }
+
+    document.getElementById("moodTags").addEventListener("click", (e) => {
+      if (e.target.tagName === "SPAN") {
+        const input = document.getElementById("postInput");
+        input.value += e.target.innerText;
+        input.focus();
+      }
+    });
+
+    document.getElementById("publishBtn").addEventListener("click", async () => {
+      const input = document.getElementById("postInput");
+      const text = input.value.trim();
+      if (!text && !selectedFile) return alert("先写点内容或选张照片/视频再发布吧～ ✍️");
+
+      const btn = document.getElementById("publishBtn");
+      btn.disabled = true;
+      btn.innerText = selectedFile
+        ? (selectedMediaType === "video" ? "上传视频中..." : "上传照片中...")
+        : "发布中...";
+
+      try {
+        let imageUrl = "";
+        let mediaType = "";
+        if (selectedFile) {
+          const uploaded = await uploadToCloudinary(selectedFile);
+          imageUrl = uploaded.url;
+          mediaType = uploaded.mediaType;
+          btn.innerText = "保存动态中...";
+        }
+
+        await addDoc(postsCol, {
+          content: text,
+          imageUrl: imageUrl,
+          mediaType: mediaType,
+          time: getNowTime(),
+          createdAt: Date.now(),
+          likes: 0,
+          comments: []
+        });
+
+        input.value = "";
+        resetMediaPreview();
+      } catch (err) {
+        alert("发布失败：" + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "发布动态 🚀";
+      }
+    });
+
+    const q = query(postsCol, orderBy("createdAt", "desc"));
+    onSnapshot(q, (snapshot) => {
+      // 检测新的点赞与留言，触发通知
+      snapshot.docChanges().forEach(change => {
+        const id = change.doc.id;
+        const post = change.doc.data();
+        const likes = post.likes || 0;
+        const comments = Array.isArray(post.comments) ? post.comments : [];
+        const snippet = post.content ? post.content.slice(0, 12) + (post.content.length > 12 ? "…" : "") : "动态";
+
+        if (!isFirstSnapshot && change.type === "modified") {
+          const prev = postStatsMap.get(id);
+          if (prev) {
+            if (likes > prev.likes) {
+              pushNotification(`💖 有人给「${snippet}」比心了`);
             }
             if (comments.length > prev.commentsLen) {
               const latest = comments[comments.length - 1];
@@ -1165,17 +1245,17 @@
           <div class="post-card">
             <div class="post-top">
               <div class="post-author">
-                <div class="mini-avatar"><img src="\${escapeHtml(currentAvatarUrl)}" alt="yizhiemily" /></div>
+                <div class="mini-avatar"><img src="${escapeHtml(currentAvatarUrl)}" alt="yizhiemily" /></div>
                 <div>
                   <div class="author-name">yizhiemily</div>
-                  <div class="post-time">🕒 \${escapeHtml(post.time || "")}</div>
+                  <div class="post-time">🕒 ${escapeHtml(post.time || "")}</div>
                 </div>
               </div>
-              <button class="delete-post" data-delete="\${id}">删除</button>
+              <button class="delete-post" data-delete="${id}">删除</button>
             </div>
 
-            \${post.content ? `<div class="post-content">${escapeHtml(post.content)}</div>` : ""}
-            \${post.imageUrl
+            ${post.content ? `<div class="post-content">${escapeHtml(post.content)}</div>` : ""}
+            ${post.imageUrl
               ? (isVideo
                   ? `<video class="post-video" src="${escapeHtml(post.imageUrl)}" controls playsinline preload="metadata"></video>`
                   : `<img class="post-image" src="${escapeHtml(post.imageUrl)}" data-zoom="${escapeHtml(post.imageUrl)}" alt="生活照" loading="lazy" />`)
@@ -1185,11 +1265,11 @@
               <button class="like-btn ${isLiked ? 'liked' : ''}" data-like="${id}">
                 ${isLiked ? '💖' : '🤍'} 比心 (${post.likes || 0})
               </button>
-              <span class="comment-count">💬 \${comments.length} 条留言</span>
+              <span class="comment-count">💬 ${comments.length} 条留言</span>
             </div>
 
             <div class="comments-box">
-              \${comments.map(c => `
+              ${comments.map(c => `
                 <div class="comment-item">
                   <span class="comment-user">${escapeHtml(c.name || "匿名小可爱")}:</span>
                   <span>${escapeHtml(c.text || "")}</span>
@@ -1197,6 +1277,88 @@
                 </div>
               `).join("")}
 
-              <form class="comment-form" data-comment-form="\${id}">
+              <form class="comment-form" data-comment-form="${id}">
                 <input class="input-name" name="username" type="text" placeholder="你的昵称" maxlength="12" />
-                <input class="input-msg" name="
+                <input class="input-msg" name="msg" type="text" placeholder="写句甜甜的留言吧..." required maxlength="120" />
+                <button class="send-comment-btn" type="submit">发送</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }, (err) => {
+      document.getElementById("feedList").innerHTML =
+        `<div class="loading-tip">连接云端数据库失败：请检查 Firestore 设置。<br>${err.message}</div>`;
+    });
+
+    document.getElementById("feedList").addEventListener("click", async (e) => {
+      const zoomImg = e.target.closest("[data-zoom]");
+      if (zoomImg) {
+        lightboxImg.src = zoomImg.getAttribute("data-zoom");
+        lightbox.classList.add("active");
+        return;
+      }
+
+      const likeBtn = e.target.closest("[data-like]");
+      if (likeBtn) {
+        const id = likeBtn.getAttribute("data-like");
+        const alreadyLiked = likedIds.includes(id);
+        const postRef = doc(db, "posts", id);
+        try {
+          if (alreadyLiked) {
+            likedIds = likedIds.filter(x => x !== id);
+            await updateDoc(postRef, { likes: increment(-1) });
+          } else {
+            likedIds.push(id);
+            await updateDoc(postRef, { likes: increment(1) });
+          }
+          localStorage.setItem("yizhiemily_liked_ids", JSON.stringify(likedIds));
+        } catch (err) {
+          alert("操作失败：" + err.message);
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-delete]");
+      if (delBtn) {
+        const id = delBtn.getAttribute("data-delete");
+        if (confirm("确定要删除这条动态吗？")) {
+          try {
+            await deleteDoc(doc(db, "posts", id));
+          } catch (err) {
+            alert("删除失败：" + err.message);
+          }
+        }
+      }
+    });
+
+    document.getElementById("feedList").addEventListener("submit", async (e) => {
+      const form = e.target.closest("[data-comment-form]");
+      if (!form) return;
+      e.preventDefault();
+      const id = form.getAttribute("data-comment-form");
+      const name = form.username.value.trim() || "匿名小可爱";
+      const text = form.msg.value.trim();
+      if (!text) return;
+
+      const submitBtn = form.querySelector("button");
+      submitBtn.disabled = true;
+
+      try {
+        await updateDoc(doc(db, "posts", id), {
+          comments: arrayUnion({
+            name: name,
+            text: text,
+            time: getNowTime().slice(5)
+          })
+        });
+        form.reset();
+      } catch (err) {
+        alert("留言发送失败：" + err.message);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
