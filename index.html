@@ -1,5 +1,4 @@
-
-     <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -155,7 +154,6 @@
       border-color: var(--primary);
     }
 
-    /* 照片上传与预览 */
     .photo-upload-row {
       display: flex;
       align-items: center;
@@ -442,7 +440,6 @@
       cursor: pointer;
     }
 
-    /* 点击图片放大预览弹窗 */
     .lightbox {
       display: none;
       position: fixed;
@@ -512,7 +509,6 @@
     </div>
   </div>
 
-  <!-- 图片放大层 -->
   <div class="lightbox" id="lightbox">
     <img id="lightboxImg" src="" alt="放大预览" />
   </div>
@@ -524,9 +520,6 @@
       updateDoc, query, orderBy, arrayUnion, increment, onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // ==========================================
-    // ⚙️ 你的专属 Firebase 与 Cloudinary 配置
-    // ==========================================
     const firebaseConfig = {
       apiKey: "AIzaSyADx0ugB9uorEKlhXmLoa-QBU3Fq_T_2YQ",
       authDomain: "yizhiemily-5ecef.firebaseapp.com",
@@ -538,8 +531,7 @@
 
     const CLOUDINARY_CLOUD_NAME = "xnod9aib";
     const CLOUDINARY_UPLOAD_PRESET = "yizhiemily_upload";
-
-    const ADMIN_PASSWORD = "emily2026"; // 你的发帖密码，只有你知道！
+    const ADMIN_PASSWORD = "emily2026";
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
@@ -567,11 +559,10 @@
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({
-        '&': '&', '<': '<', '>': '>', '"': '"', "'": '''
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
     }
 
-    // 选择照片预览
     photoInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -585,7 +576,6 @@
       reader.readAsDataURL(file);
     });
 
-    // 移除已选照片
     clearPhotoBtn.addEventListener("click", () => {
       selectedFile = null;
       photoInput.value = "";
@@ -594,13 +584,11 @@
       clearPhotoBtn.style.display = "none";
     });
 
-    // 关闭放大预览
     lightbox.addEventListener("click", () => {
       lightbox.classList.remove("active");
       lightboxImg.src = "";
     });
 
-    // 上传图片到 Cloudinary
     async function uploadToCloudinary(file) {
       const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
       const formData = new FormData();
@@ -616,7 +604,6 @@
       return data.secure_url;
     }
 
-    // 切换管理员模式
     document.getElementById("adminToggleBtn").addEventListener("click", () => {
       if (isAdmin) {
         isAdmin = false;
@@ -636,7 +623,6 @@
       }
     });
 
-    // 快捷插入表情
     document.getElementById("moodTags").addEventListener("click", (e) => {
       if (e.target.tagName === "SPAN") {
         const input = document.getElementById("postInput");
@@ -645,7 +631,6 @@
       }
     });
 
-    // 发布动态（支持文字 + 照片）
     document.getElementById("publishBtn").addEventListener("click", async () => {
       const input = document.getElementById("postInput");
       const text = input.value.trim();
@@ -685,7 +670,6 @@
       }
     });
 
-    // 实时监听云端动态变化
     const q = query(postsCol, orderBy("createdAt", "desc"));
     onSnapshot(q, (snapshot) => {
       const feedList = document.getElementById("feedList");
@@ -746,7 +730,6 @@
         `<div class="loading-tip">连接云端数据库失败：请检查 Firestore 设置。<br>${err.message}</div>`;
     });
 
-    // 统一处理放大、点赞、删除事件
     document.getElementById("feedList").addEventListener("click", async (e) => {
       const zoomImg = e.target.closest("[data-zoom]");
       if (zoomImg) {
@@ -818,7 +801,3 @@
   </script>
 </body>
 </html>
-   
-
-   
-    
