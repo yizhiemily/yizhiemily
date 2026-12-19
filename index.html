@@ -1,5 +1,4 @@
-
-      <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -205,10 +204,10 @@
       display: none;
     }
 
-    .photo-preview {
+    .media-preview {
       margin-top: 10px;
       max-width: 100%;
-      max-height: 220px;
+      max-height: 240px;
       border-radius: 16px;
       border: 2px solid var(--border-soft);
       display: none;
@@ -344,6 +343,16 @@
       margin-bottom: 14px;
       border: 2px solid #ffedf3;
       cursor: zoom-in;
+      display: block;
+    }
+
+    .post-video {
+      width: 100%;
+      max-height: 460px;
+      border-radius: 18px;
+      margin-bottom: 14px;
+      border: 2px solid #ffedf3;
+      background: #000;
       display: block;
     }
 
@@ -499,11 +508,12 @@
       <textarea id="postInput" placeholder="今天发生了什么好玩的事呀？"></textarea>
 
       <div class="photo-upload-row">
-        <label class="photo-label" for="photoInput">📷 选择生活照</label>
-        <input class="photo-input" id="photoInput" type="file" accept="image/*" />
-        <button class="clear-photo-btn" id="clearPhotoBtn" type="button">✕ 移除照片</button>
+        <label class="photo-label" for="photoInput">📷 选择照片 / 视频</label>
+        <input class="photo-input" id="photoInput" type="file" accept="image/*,video/*" />
+        <button class="clear-photo-btn" id="clearPhotoBtn" type="button">✕ 移除</button>
       </div>
-      <img id="photoPreview" class="photo-preview" alt="照片预览" />
+      <img id="photoPreview" class="media-preview" alt="照片预览" />
+      <video id="videoPreview" class="media-preview" controls playsinline></video>
 
       <div class="composer-footer">
         <div class="mood-tags" id="moodTags">
@@ -548,10 +558,12 @@
 
     let isAdmin = false;
     let selectedFile = null;
+    let selectedMediaType = ""; // "image" or "video"
     let likedIds = JSON.parse(localStorage.getItem("yizhiemily_liked_ids") || "[]");
 
     const photoInput = document.getElementById("photoInput");
     const photoPreview = document.getElementById("photoPreview");
+    const videoPreview = document.getElementById("videoPreview");
     const clearPhotoBtn = document.getElementById("clearPhotoBtn");
     const lightbox = document.getElementById("lightbox");
     const lightboxImg = document.getElementById("lightboxImg");
@@ -572,26 +584,45 @@
       }[m]));
     }
 
-    photoInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      selectedFile = file;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        photoPreview.src = ev.target.result;
-        photoPreview.style.display = "block";
-        clearPhotoBtn.style.display = "inline-block";
-      };
-      reader.readAsDataURL(file);
-    });
-
-    clearPhotoBtn.addEventListener("click", () => {
+    function resetMediaPreview() {
       selectedFile = null;
+      selectedMediaType = "";
       photoInput.value = "";
       photoPreview.src = "";
       photoPreview.style.display = "none";
+      videoPreview.pause();
+      if (videoPreview.src) {
+        URL.revokeObjectURL(videoPreview.src);
+        videoPreview.src = "";
+      }
+      videoPreview.style.display = "none";
       clearPhotoBtn.style.display = "none";
+    }
+
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      resetMediaPreview();
+      selectedFile = file;
+
+      if (file.type.startsWith("video/")) {
+        selectedMediaType = "video";
+        videoPreview.src = URL.createObjectURL(file);
+        videoPreview.style.display = "block";
+        clearPhotoBtn.style.display = "inline-block";
+      } else {
+        selectedMediaType = "image";
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          photoPreview.src = ev.target.result;
+          photoPreview.style.display = "block";
+          clearPhotoBtn.style.display = "inline-block";
+        };
+        reader.readAsDataURL(file);
+      }
     });
+
+    clearPhotoBtn.addEventListener("click", resetMediaPreview);
 
     lightbox.addEventListener("click", () => {
       lightbox.classList.remove("active");
@@ -599,7 +630,7 @@
     });
 
     async function uploadToCloudinary(file) {
-      const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
+      const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
       const formData = new FormData();
       formData.append("file", file);
       formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
@@ -607,10 +638,13 @@
       const res = await fetch(url, { method: "POST", body: formData });
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error?.message || "图片上传失败");
+        throw new Error(errData.error?.message || "上传失败");
       }
       const data = await res.json();
-      return data.secure_url;
+      return {
+        url: data.secure_url,
+        mediaType: data.resource_type === "video" ? "video" : "image"
+      };
     }
 
     document.getElementById("adminToggleBtn").addEventListener("click", () => {
@@ -643,22 +677,28 @@
     document.getElementById("publishBtn").addEventListener("click", async () => {
       const input = document.getElementById("postInput");
       const text = input.value.trim();
-      if (!text && !selectedFile) return alert("先写点内容或选张照片再发布吧～ ✍️");
+      if (!text && !selectedFile) return alert("先写点内容或选张照片/视频再发布吧～ ✍️");
 
       const btn = document.getElementById("publishBtn");
       btn.disabled = true;
-      btn.innerText = selectedFile ? "上传照片中..." : "发布中...";
+      btn.innerText = selectedFile
+        ? (selectedMediaType === "video" ? "上传视频中..." : "上传照片中...")
+        : "发布中...";
 
       try {
         let imageUrl = "";
+        let mediaType = "";
         if (selectedFile) {
-          imageUrl = await uploadToCloudinary(selectedFile);
+          const uploaded = await uploadToCloudinary(selectedFile);
+          imageUrl = uploaded.url;
+          mediaType = uploaded.mediaType;
           btn.innerText = "保存动态中...";
         }
 
         await addDoc(postsCol, {
           content: text,
           imageUrl: imageUrl,
+          mediaType: mediaType,
           time: getNowTime(),
           createdAt: Date.now(),
           likes: 0,
@@ -666,11 +706,7 @@
         });
 
         input.value = "";
-        selectedFile = null;
-        photoInput.value = "";
-        photoPreview.src = "";
-        photoPreview.style.display = "none";
-        clearPhotoBtn.style.display = "none";
+        resetMediaPreview();
       } catch (err) {
         alert("发布失败：" + err.message);
       } finally {
@@ -692,6 +728,7 @@
         const id = docSnap.id;
         const isLiked = likedIds.includes(id);
         const comments = Array.isArray(post.comments) ? post.comments : [];
+        const isVideo = post.mediaType === "video" || (post.imageUrl && /\.(mp4|mov|webm)(\?|$)/i.test(post.imageUrl));
 
         return `
           <div class="post-card">
@@ -707,7 +744,11 @@
             </div>
 
             ${post.content ? `<div class="post-content">${escapeHtml(post.content)}</div>` : ""}
-            ${post.imageUrl ? `<img class="post-image" src="${escapeHtml(post.imageUrl)}" data-zoom="${escapeHtml(post.imageUrl)}" alt="生活照" loading="lazy" />` : ""}
+            ${post.imageUrl
+              ? (isVideo
+                  ? `<video class="post-video" src="${escapeHtml(post.imageUrl)}" controls playsinline preload="metadata"></video>`
+                  : `<img class="post-image" src="${escapeHtml(post.imageUrl)}" data-zoom="${escapeHtml(post.imageUrl)}" alt="生活照" loading="lazy" />`)
+              : ""}
 
             <div class="post-actions">
               <button class="like-btn ${isLiked ? 'liked' : ''}" data-like="${id}">
@@ -810,7 +851,3 @@
   </script>
 </body>
 </html>
-      
-    
-      
-    
