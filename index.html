@@ -1,4 +1,5 @@
-<!DOCTYPE html>
+
+      <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
@@ -86,6 +87,14 @@
       align-items: center;
       justify-content: center;
       font-size: 46px;
+      overflow: hidden;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .site-title {
@@ -476,7 +485,7 @@
   </div>
 
   <div class="profile-section">
-    <div class="avatar">🧸</div>
+    <div class="avatar"><img src="https://res.cloudinary.com/xnod9aib/image/upload/v1797707353/IMG_20261115_165344.jpg" alt="yizhiemily" /></div>
     <div class="site-title">yizhiemily ✨</div>
     <div class="site-bio">记录可可爱爱的生活碎片 · 欢迎留言比心 🍓</div>
   </div>
@@ -559,7 +568,7 @@
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        '&': '&', '<': '<', '>': '>', '"': '"', "'": '''
       }[m]));
     }
 
@@ -801,3 +810,7 @@
   </script>
 </body>
 </html>
+      
+    
+      
+    
