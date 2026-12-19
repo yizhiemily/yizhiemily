@@ -33,7 +33,6 @@
       padding-bottom: 60px;
     }
 
-    /* 顶部封面与头像区 */
     .header-banner {
       max-width: 640px;
       margin: 0 auto;
@@ -107,14 +106,12 @@
       border: 1.5px dashed var(--border-soft);
     }
 
-    /* 主容器 */
     .container {
       max-width: 640px;
       margin: 0 auto;
       padding: 0 16px;
     }
 
-    /* 发帖框（仅管理员登录后显示） */
     .composer-card {
       background: var(--card-bg);
       border: 2.5px solid var(--border-soft);
@@ -200,7 +197,13 @@
       transform: translateY(-1px);
     }
 
-    /* 动态卡片 */
+    .loading-tip {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 30px 0;
+      font-size: 14px;
+    }
+
     .post-card {
       background: var(--card-bg);
       border: 2px solid var(--border-soft);
@@ -267,7 +270,6 @@
       color: var(--text-main);
     }
 
-    /* 互动栏：比心与留言数 */
     .post-actions {
       display: flex;
       align-items: center;
@@ -306,7 +308,6 @@
       color: var(--text-muted);
     }
 
-    /* 留言区 */
     .comments-box {
       margin-top: 14px;
       background: #fff9fb;
@@ -379,12 +380,10 @@
 </head>
 <body>
 
-  <!-- 顶部横幅 -->
   <div class="header-banner">
-    <button class="admin-btn" id="adminToggleBtn" onclick="toggleAdmin()">🔑 我是 Emily</button>
+    <button class="admin-btn" id="adminToggleBtn">🔑 我是 Emily</button>
   </div>
 
-  <!-- 个人资料区 -->
   <div class="profile-section">
     <div class="avatar">🧸</div>
     <div class="site-title">yizhiemily ✨</div>
@@ -392,7 +391,6 @@
   </div>
 
   <div class="container" id="mainContainer">
-    <!-- 发帖区（登录后显示） -->
     <div class="composer-card" id="composerCard">
       <div class="composer-header">
         <span>✏️ 写下今天的开心瞬间...</span>
@@ -400,60 +398,46 @@
       </div>
       <textarea id="postInput" placeholder="今天发生了什么好玩的事呀？"></textarea>
       <div class="composer-footer">
-        <div class="mood-tags">
-          <span onclick="addEmoji('🍓')">🍓</span>
-          <span onclick="addEmoji('✨')">✨</span>
-          <span onclick="addEmoji('🧸')">🧸</span>
-          <span onclick="addEmoji('🍰')">🍰</span>
-          <span onclick="addEmoji('😂')">😂</span>
-          <span onclick="addEmoji('💖')">💖</span>
+        <div class="mood-tags" id="moodTags">
+          <span>🍓</span><span>✨</span><span>🧸</span><span>🍰</span><span>😂</span><span>💖</span>
         </div>
-        <button class="post-btn" onclick="createPost()">发布动态 🚀</button>
+        <button class="post-btn" id="publishBtn">发布动态 🚀</button>
       </div>
     </div>
 
-    <!-- 动态列表 -->
-    <div id="feedList"></div>
+    <div id="feedList">
+      <div class="loading-tip">正在加载 yizhiemily 的可爱动态... 🍓</div>
+    </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, getDocs, deleteDoc, doc,
+      updateDoc, query, orderBy, arrayUnion, increment, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
     // ==========================================
-    // ⚙️ 专属设置（你可以随时修改这里）
+    // ⚙️ 你的专属 Firebase 配置
     // ==========================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyADx0ugB9uorEKlhXmLoa-QBU3Fq_T_2YQ",
+      authDomain: "yizhiemily-5ecef.firebaseapp.com",
+      projectId: "yizhiemily-5ecef",
+      storageBucket: "yizhiemily-5ecef.firebasestorage.app",
+      messagingSenderId: "950150502364",
+      appId: "1:950150502364:web:00599f8165d592bf9c6119"
+    };
+
     const ADMIN_PASSWORD = "emily2026"; // 你的发帖密码，只有你知道！
-    const STORAGE_KEY = "yizhiemily_posts_v1";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const postsCol = collection(db, "posts");
 
     let isAdmin = false;
+    let likedIds = JSON.parse(localStorage.getItem("yizhiemily_liked_ids") || "[]");
 
-    // 默认演示动态（首次打开时显示）
-    const defaultPosts = [
-      {
-        id: 1,
-        content: "欢迎来到 yizhiemily 的专属小天地！🎀\n以后这里就是我的生活记录墙啦，大家路过记得帮我点个小爱心，或者在下面留言跟我聊天呀～ 💬✨",
-        time: "2026-12-13 04:18",
-        likes: 12,
-        likedByMe: false,
-        comments: [
-          { name: "小可爱路人", text: "第一名报到！界面好粉嫩好可爱呀 💖", time: "12-13 04:20" }
-        ]
-      }
-    ];
-
-    // 读取数据（当前先存在本地浏览器，接入 Firebase 后即可全网同步）
-    function getPosts() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultPosts));
-        return defaultPosts;
-      }
-      return JSON.parse(saved);
-    }
-
-    function savePosts(posts) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
-    }
-
-    // 格式化当前时间
     function getNowTime() {
       const now = new Date();
       const y = now.getFullYear();
@@ -464,8 +448,14 @@
       return `${y}-${m}-${d} ${hh}:${mm}`;
     }
 
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
     // 切换管理员模式
-    function toggleAdmin() {
+    document.getElementById("adminToggleBtn").addEventListener("click", () => {
       if (isAdmin) {
         isAdmin = false;
         document.getElementById("composerCard").classList.remove("active");
@@ -482,132 +472,170 @@
       } else if (pwd !== null) {
         alert("密码不对哦，只有 Emily 才能发动态呢 🙈");
       }
-    }
+    });
 
     // 快捷插入表情
-    function addEmoji(emoji) {
-      const input = document.getElementById("postInput");
-      input.value += emoji;
-      input.focus();
-    }
+    document.getElementById("moodTags").addEventListener("click", (e) => {
+      if (e.target.tagName === "SPAN") {
+        const input = document.getElementById("postInput");
+        input.value += e.target.innerText;
+        input.focus();
+      }
+    });
 
-    // 发布新动态
-    function createPost() {
+    // 发布动态到云端
+    document.getElementById("publishBtn").addEventListener("click", async () => {
       const input = document.getElementById("postInput");
       const text = input.value.trim();
       if (!text) return alert("先写点内容再发布吧～ ✍️");
 
-      const posts = getPosts();
-      const newPost = {
-        id: Date.now(),
-        content: text,
-        time: getNowTime(),
-        likes: 0,
-        likedByMe: false,
-        comments: []
-      };
-      posts.unshift(newPost);
-      savePosts(posts);
-      input.value = "";
-      renderFeed();
-    }
+      const btn = document.getElementById("publishBtn");
+      btn.disabled = true;
+      btn.innerText = "发布中...";
 
-    // 删除动态
-    function deletePost(id) {
-      if (!confirm("确定要删除这条动态吗？")) return;
-      const posts = getPosts().filter(p => p.id !== id);
-      savePosts(posts);
-      renderFeed();
-    }
-
-    // 比心点赞
-    function toggleLike(id) {
-      const posts = getPosts();
-      const post = posts.find(p => p.id === id);
-      if (post) {
-        post.likedByMe = !post.likedByMe;
-        post.likes += post.likedByMe ? 1 : -1;
-        savePosts(posts);
-        renderFeed();
+      try {
+        await addDoc(postsCol, {
+          content: text,
+          time: getNowTime(),
+          createdAt: Date.now(),
+          likes: 0,
+          comments: []
+        });
+        input.value = "";
+      } catch (err) {
+        alert("发布失败，请确认 Firebase Firestore 已创建并选了测试模式（Test mode）。错误：" + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "发布动态 🚀";
       }
-    }
+    });
 
-    // 发表留言
-    function addComment(event, id) {
-      event.preventDefault();
-      const nameInput = document.getElementById(`name-${id}`);
-      const msgInput = document.getElementById(`msg-${id}`);
-      const name = nameInput.value.trim() || "匿名小可爱";
-      const text = msgInput.value.trim();
+    // 实时监听云端动态变化
+    const q = query(postsCol, orderBy("createdAt", "desc"));
+    onSnapshot(q, (snapshot) => {
+      const feedList = document.getElementById("feedList");
+      if (snapshot.empty) {
+        feedList.innerHTML = `<div class="loading-tip">还没有动态哦～ 点击右上角「🔑 我是 Emily」发布第一条吧！✨</div>`;
+        return;
+      }
+
+      feedList.innerHTML = snapshot.docs.map(docSnap => {
+        const post = docSnap.data();
+        const id = docSnap.id;
+        const isLiked = likedIds.includes(id);
+        const comments = Array.isArray(post.comments) ? post.comments : [];
+
+        return `
+          <div class="post-card">
+            <div class="post-top">
+              <div class="post-author">
+                <div class="mini-avatar">🧸</div>
+                <div>
+                  <div class="author-name">yizhiemily</div>
+                  <div class="post-time">🕒 ${escapeHtml(post.time || "")}</div>
+                </div>
+              </div>
+              <button class="delete-post" data-delete="${id}">删除</button>
+            </div>
+
+            <div class="post-content">${escapeHtml(post.content || "")}</div>
+
+            <div class="post-actions">
+              <button class="like-btn ${isLiked ? 'liked' : ''}" data-like="${id}">
+                ${isLiked ? '💖' : '🤍'} 比心 (${post.likes || 0})
+              </button>
+              <span class="comment-count">💬 ${comments.length} 条留言</span>
+            </div>
+
+            <div class="comments-box">
+              ${comments.map(c => `
+                <div class="comment-item">
+                  <span class="comment-user">${escapeHtml(c.name || "匿名小可爱")}:</span>
+                  <span>${escapeHtml(c.text || "")}</span>
+                  <span class="comment-time">${escapeHtml(c.time || "")}</span>
+                </div>
+              `).join("")}
+
+              <form class="comment-form" data-comment-form="${id}">
+                <input class="input-name" name="username" type="text" placeholder="你的昵称" maxlength="12" />
+                <input class="input-msg" name="msg" type="text" placeholder="写句甜甜的留言吧..." required maxlength="120" />
+                <button class="send-comment-btn" type="submit">发送</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }, (err) => {
+      document.getElementById("feedList").innerHTML =
+        `<div class="loading-tip">连接云端数据库失败：请检查 Firestore 是否已点击 Create database（Test mode）。<br>${err.message}</div>`;
+    });
+
+    // 统一处理点赞、删除与留言事件
+    document.getElementById("feedList").addEventListener("click", async (e) => {
+      const likeBtn = e.target.closest("[data-like]");
+      if (likeBtn) {
+        const id = likeBtn.getAttribute("data-like");
+        const alreadyLiked = likedIds.includes(id);
+        const postRef = doc(db, "posts", id);
+        try {
+          if (alreadyLiked) {
+            likedIds = likedIds.filter(x => x !== id);
+            await updateDoc(postRef, { likes: increment(-1) });
+          } else {
+            likedIds.push(id);
+            await updateDoc(postRef, { likes: increment(1) });
+          }
+          localStorage.setItem("yizhiemily_liked_ids", JSON.stringify(likedIds));
+        } catch (err) {
+          alert("操作失败：" + err.message);
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-delete]");
+      if (delBtn) {
+        const id = delBtn.getAttribute("data-delete");
+        if (confirm("确定要删除这条动态吗？")) {
+          try {
+            await deleteDoc(doc(db, "posts", id));
+          } catch (err) {
+            alert("删除失败：" + err.message);
+          }
+        }
+      }
+    });
+
+    document.getElementById("feedList").addEventListener("submit", async (e) => {
+      const form = e.target.closest("[data-comment-form]");
+      if (!form) return;
+      e.preventDefault();
+      const id = form.getAttribute("data-comment-form");
+      const name = form.username.value.trim() || "匿名小可爱";
+      const text = form.msg.value.trim();
       if (!text) return;
 
-      const posts = getPosts();
-      const post = posts.find(p => p.id === id);
-      if (post) {
-        post.comments.push({
-          name: name,
-          text: text,
-          time: getNowTime().slice(5)
+      const submitBtn = form.querySelector("button");
+      submitBtn.disabled = true;
+
+      try {
+        await updateDoc(doc(db, "posts", id), {
+          comments: arrayUnion({
+            name: name,
+            text: text,
+            time: getNowTime().slice(5)
+          })
         });
-        savePosts(posts);
-        renderFeed();
+        form.reset();
+      } catch (err) {
+        alert("留言发送失败：" + err.message);
+      } finally {
+        submitBtn.disabled = false;
       }
-    }
-
-    // 渲染所有动态
-    function renderFeed() {
-      const feedList = document.getElementById("feedList");
-      const posts = getPosts();
-
-      feedList.innerHTML = posts.map(post => `
-        <div class="post-card">
-          <div class="post-top">
-            <div class="post-author">
-              <div class="mini-avatar">🧸</div>
-              <div>
-                <div class="author-name">yizhiemily</div>
-                <div class="post-time">🕒 ${post.time}</div>
-              </div>
-            </div>
-            <button class="delete-post" onclick="deletePost(${post.id})">删除</button>
-          </div>
-
-          <div class="post-content">${escapeHtml(post.content)}</div>
-
-          <div class="post-actions">
-            <button class="like-btn ${post.likedByMe ? 'liked' : ''}" onclick="toggleLike(${post.id})">
-              ${post.likedByMe ? '💖' : '🤍'} 比心 (${post.likes})
-            </button>
-            <span class="comment-count">💬 ${post.comments.length} 条留言</span>
-          </div>
-
-          <div class="comments-box">
-            ${post.comments.map(c => `
-              <div class="comment-item">
-                <span class="comment-user">${escapeHtml(c.name)}:</span>
-                <span>${escapeHtml(c.text)}</span>
-                <span class="comment-time">${c.time}</span>
-              </div>
-            `).join("")}
-
-            <form class="comment-form" onsubmit="addComment(event, ${post.id})">
-              <input class="input-name" id="name-${post.id}" type="text" placeholder="你的昵称" maxlength="12" />
-              <input class="input-msg" id="msg-${post.id}" type="text" placeholder="写句甜甜的留言吧..." required maxlength="120" />
-              <button class="send-comment-btn" type="submit">发送</button>
-            </form>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
-    // 页面加载时渲染
-    renderFeed();
+    });
   </script>
 </body>
 </html>
+ 
+      
+    
+        
